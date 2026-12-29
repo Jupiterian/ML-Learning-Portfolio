@@ -1,7 +1,21 @@
 import numpy as np
 import pygame
 import sys
- 
+
+# pygame.font is a compiled extension. Some pygame builds (e.g. a wheel or
+# source build without SDL_ttf/freetype) ship without it, and pygame.font then
+# raises "font module not available". Fail early with a clear message instead.
+try:
+    import pygame.font
+except ImportError as exc:
+    raise SystemExit(
+        "pygame.font is not available in this Python environment "
+        f"({exc}). Install a pygame build that includes it, e.g.\n"
+        "    pip install --upgrade pygame\n"
+        "or, if your Python version has no pygame wheel, use pygame-ce:\n"
+        "    pip install --upgrade pygame-ce"
+    ) from exc
+
 # ---------------------------------------------------------------------------
 # Core game logic (unchanged rules, same as your original Game class)
 # ---------------------------------------------------------------------------
@@ -59,8 +73,10 @@ class PygameGame(Game):
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption("Tic-Tac-Toe")
         self.clock = pygame.time.Clock()
-        self.font = pygame.font.SysFont("arial", 32)
-        self.big_font = pygame.font.SysFont("arial", 48, bold=True)
+        # Use pygame's bundled default font (passing None) so rendering does not
+        # depend on system fonts or the fc-list tool that SysFont shells out to.
+        self.font = pygame.font.Font(None, 40)
+        self.big_font = pygame.font.Font(None, 56)
  
         self.turn = 1
         self.status = self.start()
@@ -187,11 +203,6 @@ class PygameGame(Game):
                         self.reset()
  
             self.draw_board()
- 
-            if self.game_over_msg:
-                # append hint to restart, drawn as part of status text update
-                pass
- 
             self.clock.tick(60)
  
         pygame.quit()
